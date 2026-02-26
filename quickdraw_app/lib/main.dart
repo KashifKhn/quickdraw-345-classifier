@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
-// ─── Entry point ─────────────────────────────────────────────────────────────
-
 void main() {
   runApp(const QuickDrawApp());
 }
@@ -33,8 +31,6 @@ class QuickDrawApp extends StatelessWidget {
   }
 }
 
-// ─── Classifier ───────────────────────────────────────────────────────────────
-
 class Classifier {
   Interpreter? _interp;
   List<String> _labels = [];
@@ -45,7 +41,6 @@ class Classifier {
     _labels = raw.trim().split('\n').map((l) => l.trim()).toList();
   }
 
-  /// Returns top-5 (label, probability) sorted by probability descending.
   Future<List<MapEntry<String, double>>> classify(
     List<List<Offset>> strokes,
     double canvasW,
@@ -55,7 +50,6 @@ class Classifier {
 
     final flat = await _preprocess(strokes, canvasW, canvasH);
 
-    // Shape [1, 28, 28, 1]
     final input = List.generate(
       1,
       (_) => List.generate(
@@ -76,14 +70,11 @@ class Classifier {
     return indexed.take(5).toList();
   }
 
-  // ── Pre-processing pipeline ──────────────────────────────────────────────
-
   Future<Float32List> _preprocess(
     List<List<Offset>> strokes,
     double canvasW,
     double canvasH,
   ) async {
-    // 1. Bounding box over all stroke points
     var minX = double.infinity, minY = double.infinity;
     var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
     for (final s in strokes) {
@@ -95,7 +86,6 @@ class Classifier {
       }
     }
 
-    // 2. Add ~10% padding on each side
     final bw = maxX - minX;
     final bh = maxY - minY;
     minX = max(0.0, minX - bw * 0.10);
@@ -106,7 +96,6 @@ class Classifier {
     final cropW = maxX - minX;
     final cropH = maxY - minY;
 
-    // 3. Scale to 28×28 preserving aspect ratio (letterbox with white)
     const ts = 28;
     final scale = ts / max(cropW, cropH);
     final scaledW = cropW * scale;
@@ -114,17 +103,14 @@ class Classifier {
     final offX = (ts - scaledW) / 2.0;
     final offY = (ts - scaledH) / 2.0;
 
-    // 4. Render strokes onto a 28×28 white canvas
     final recorder = ui.PictureRecorder();
     final c = Canvas(recorder);
 
-    // White background  (background value = 1.0 after /255)
     c.drawRect(
       Rect.fromLTWH(0, 0, ts.toDouble(), ts.toDouble()),
       Paint()..color = const Color(0xFFFFFFFF),
     );
 
-    // Black strokes — scale stroke width proportionally (min 1.5 px)
     final sp = Paint()
       ..color = const Color(0xFF000000)
       ..strokeWidth = max(2.0, 2.5 * scale)
@@ -134,7 +120,6 @@ class Classifier {
 
     for (final stroke in strokes) {
       if (stroke.length < 2) {
-        // Single tap — draw a tiny circle so something gets rendered
         final x = (stroke[0].dx - minX) * scale + offX;
         final y = (stroke[0].dy - minY) * scale + offY;
         c.drawCircle(
@@ -172,8 +157,6 @@ class Classifier {
   }
 }
 
-// ─── Drawing Screen ───────────────────────────────────────────────────────────
-
 class DrawingScreen extends StatefulWidget {
   const DrawingScreen({super.key});
   @override
@@ -189,7 +172,6 @@ class _DrawingScreenState extends State<DrawingScreen> {
   bool _loading = true;
   bool _classifying = false;
 
-  // Canvas rendered at 360×360 logical pixels
   static const double _cw = 360;
   static const double _ch = 360;
 
@@ -225,8 +207,6 @@ class _DrawingScreenState extends State<DrawingScreen> {
     });
     if (_strokes.isNotEmpty) _classify();
   }
-
-  // ── Build ────────────────────────────────────────────────────────────────
 
   @override
   Widget build(BuildContext context) {
@@ -395,8 +375,6 @@ class _DrawingScreenState extends State<DrawingScreen> {
   }
 }
 
-// ─── Canvas Painter ───────────────────────────────────────────────────────────
-
 class _CanvasPainter extends CustomPainter {
   final List<List<Offset>> strokes;
   final List<Offset> current;
@@ -431,8 +409,6 @@ class _CanvasPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CanvasPainter old) => true;
 }
-
-// ─── Prediction Tile ──────────────────────────────────────────────────────────
 
 class _PredTile extends StatelessWidget {
   final int rank;
@@ -516,8 +492,6 @@ class _PredTile extends StatelessWidget {
     );
   }
 }
-
-// ─── Action Button ────────────────────────────────────────────────────────────
 
 class _ActionBtn extends StatelessWidget {
   final String label;
